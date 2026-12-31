@@ -4,9 +4,10 @@ export default {
 
     // Handle API requests to /api/word
     if (url.pathname === "/api/word") {
+      // Fast 1-row read instead of scanning all 172,823 words!
       const getCounts = async () => {
         const stats = await env.DB.prepare(
-          "SELECT SUM(claimed) AS claimedCount, SUM(CASE WHEN claimed = 0 THEN 1 ELSE 0 END) AS remainingCount FROM words"
+          "SELECT claimedCount, remainingCount FROM stats WHERE id = 1"
         ).first();
         return {
           claimedCount: stats?.claimedCount || 0,
@@ -46,9 +47,12 @@ export default {
           if (existing.claimed === 1) {
             status = "already_said";
           } else {
-            await env.DB.prepare("UPDATE words SET claimed = 1 WHERE word = ?")
-              .bind(cleanWord)
-              .run();
+            await env.DB.batch([
+              env.DB.prepare("UPDATE words SET claimed = 1 WHERE word = ?").bind(cleanWord),
+              env.DB.prepare(
+                "UPDATE stats SET claimedCount = claimedCount + 1, remainingCount = remainingCount - 1 WHERE id = 1"
+              ),
+            ]);
             status = "claimed";
           }
         }
