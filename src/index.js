@@ -21,7 +21,6 @@ export default {
         return new Response("All chunks finished! Total words: " + allWords.length);
       }
 
-      // Insert 100 words per SQL statement in batches
       const statements = [];
       for (let i = 0; i < slice.length; i += 100) {
         const group = slice.slice(i, i + 100);
