@@ -6,6 +6,7 @@
   <title>How's Your Vocab?</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
   <style>
+    * { box-sizing: border-box; }
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #0f172a;
@@ -15,18 +16,46 @@
       align-items: center;
       min-height: 100vh;
       margin: 0;
-      text-align: center;
       padding: 20px;
+    }
+    .layout {
+      display: flex;
+      gap: 20px;
+      align-items: stretch;
+      justify-content: center;
+      width: 100%;
+      max-width: 760px;
+      flex-wrap: wrap;
     }
     .card {
       background: #1e293b;
       padding: 2.5rem;
       border-radius: 16px;
+      flex: 1 1 420px;
       max-width: 480px;
-      width: 100%;
       box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    .side-box {
+      background: #1e293b;
+      padding: 1.75rem 1.5rem;
+      border-radius: 16px;
+      flex: 1 1 220px;
+      max-width: 260px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      max-height: 400px;
     }
     h1 { margin-top: 0; font-size: 1.6rem; color: #94a3b8; }
+    h2 {
+      margin: 0 0 1rem 0;
+      font-size: 1.15rem;
+      color: #94a3b8;
+      text-align: center;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #334155;
+    }
     .stats {
       font-size: 1.25rem;
       line-height: 1.8;
@@ -38,7 +67,7 @@
       font-size: 1.5rem;
     }
     input {
-      width: 80%;
+      width: 85%;
       padding: 14px;
       font-size: 1.2rem;
       border-radius: 8px;
@@ -67,29 +96,71 @@
       min-height: 1.5em;
       font-weight: 600;
     }
+    .word-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      overflow-y: auto;
+      text-align: left;
+      flex: 1;
+    }
+    .word-list li {
+      padding: 8px 10px;
+      border-bottom: 1px solid #334155;
+      color: #e2e8f0;
+      font-size: 1.05rem;
+    }
+    .word-list li:last-child { border-bottom: none; }
+    .empty-note {
+      color: #64748b;
+      font-size: 0.95rem;
+      text-align: center;
+      margin-top: 1rem;
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>How Good Is Your Vocabulary?</h1>
-    <div class="stats">
-      You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">words</span>.<br>
-      That's <span id="myPercent" class="highlight">0%</span> of the words entered.<br>
-      There are still <span id="remaining" class="highlight">...</span> unentered words.
+  <div class="layout">
+    <div class="card">
+      <h1>How Good Is Your Vocabulary?</h1>
+      <div class="stats">
+        You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">words</span>.<br>
+        That's <span id="myPercent" class="highlight">0%</span> of the words entered.<br>
+        There are still <span id="remaining" class="highlight">...</span> unentered words.
+      </div>
+
+      <form id="wordForm">
+        <input type="text" id="wordInput" placeholder="Type any English word..." autocomplete="off" required>
+        <br>
+        <button type="submit">Submit Word</button>
+      </form>
+      <div id="message"></div>
     </div>
 
-    <form id="wordForm">
-      <input type="text" id="wordInput" placeholder="Type any English word..." autocomplete="off" required>
-      <br>
-      <button type="submit">Submit Word</button>
-    </form>
-    <div id="message"></div>
+    <div class="side-box">
+      <h2>Your Words</h2>
+      <ul id="wordList" class="word-list">
+        <li class="empty-note">None yet!</li>
+      </ul>
+    </div>
   </div>
 
   <script>
     let myWords = JSON.parse(localStorage.getItem('myClaimedWords') || '[]');
     const msgEl = document.getElementById('message');
     let lastSubmit = 0;
+
+    function renderMyWords() {
+      const list = document.getElementById('wordList');
+      if (myWords.length === 0) {
+        list.innerHTML = '<li class="empty-note">None yet!</li>';
+        return;
+      }
+      list.innerHTML = [...myWords]
+        .reverse()
+        .map(w => `<li>${w}</li>`)
+        .join('');
+    }
 
     function updateUI(totalGlobal, remaining) {
       const myCount = myWords.length;
@@ -98,6 +169,7 @@
       document.getElementById('wordLabel').textContent = myCount === 1 ? 'word' : 'words';
       document.getElementById('myPercent').textContent = pct + '%';
       document.getElementById('remaining').textContent = remaining.toLocaleString();
+      renderMyWords();
     }
 
     async function loadStats() {
