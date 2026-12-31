@@ -2,39 +2,44 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // TEMPORARY LOADER: Visit /api/seed?chunk=0 through /api/seed?chunk=3
+    // TEMPORARY LOADER: Visit /api/seed?chunk=0 through /api/seed?chunk=8
     if (url.pathname === "/api/seed") {
-      const chunk = parseInt(url.searchParams.get("chunk") || "0", 10);
-      const chunkSize = 50000;
+      try {
+        const chunk = parseInt(url.searchParams.get("chunk") || "0", 10);
+        const chunkSize = 20000;
 
-      const host = ["raw", "githubusercontent", "com"].join(".");
-      const path = "/dolph/dictionary/master/enable1.txt";
-      const res = await fetch("https://" + host + path);
-      const text = await res.text();
+        const host = ["raw", "githubusercontent", "com"].join(".");
+        const path = "/dolph/dictionary/master/enable1.txt";
+        const res = await fetch("https://" + host + path);
+        const text = await res.text();
 
-      const allWords = text
-        .split(/\r?\n/)
-        .map((w) => w.trim().toLowerCase())
-        .filter((w) => /^[a-z]+$/.test(w));
+        const allWords = text
+          .split(/\r?\n/)
+          .map((w) => w.trim().toLowerCase())
+          .filter((w) => /^[a-z]+$/.test(w));
 
-      const slice = allWords.slice(chunk * chunkSize, (chunk + 1) * chunkSize);
-      if (slice.length === 0) {
-        return new Response("All chunks finished! Total words: " + allWords.length);
-      }
+        const slice = allWords.slice(chunk * chunkSize, (chunk + 1) * chunkSize);
+        if (slice.length === 0) {
+          return new Response("All chunks finished! Total words: " + allWords.length);
+        }
 
-      const statements = [];
-      for (let i = 0; i < slice.length; i += 100) {
-        const group = slice.slice(i, i + 100);
-        const values = group.map((w) => `('${w}')`).join(",");
-        statements.push(
-          env.DB.prepare(`INSERT OR IGNORE INTO words (word) VALUES ${values}`)
+        // 500 words per statement x 40 statements = 20,000 words (under 50 subrequest limit)
+        const statements = [];
+        for (let i = 0; i < slice.length; i += 500) {
+          const group = slice.slice(i, i + 500);
+          const values = group.map((w) => `('${w}')`).join(",");
+          statements.push(
+            env.DB.prepare(`INSERT OR IGNORE INTO words (word) VALUES ${values}`)
+          );
+        }
+
+        await env.DB.batch(statements);
+        return new Response(
+          `Loaded chunk ${chunk} (${slice.length} words). Total dictionary size: ${allWords.length} words. Next: ?chunk=${chunk + 1}`
         );
+      } catch (err) {
+        return new Response("Error: " + err.message, { status: 500 });
       }
-
-      await env.DB.batch(statements);
-      return new Response(
-        `Loaded chunk ${chunk} (${slice.length} words). Total dictionary size: ${allWords.length} words. Next: ?chunk=${chunk + 1}`
-      );
     }
 
     // Handle API requests to /api/word
