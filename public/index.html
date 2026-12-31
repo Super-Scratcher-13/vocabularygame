@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How Good Is Your Vocabulary?</title>
+  <title>How's Your Vocab?</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -70,9 +71,9 @@
 </head>
 <body>
   <div class="card">
-    <h1>Vocabulary Game</h1>
+    <h1>How Good Is Your Vocabulary?</h1>
     <div class="stats">
-You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">words</span>.<br>
+      You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">words</span>.<br>
       That's <span id="myPercent" class="highlight">0%</span> of the words entered.<br>
       There are still <span id="remaining" class="highlight">...</span> unentered words.
     </div>
@@ -88,15 +89,16 @@ You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">w
   <script>
     let myWords = JSON.parse(localStorage.getItem('myClaimedWords') || '[]');
     const msgEl = document.getElementById('message');
+    let lastSubmit = 0;
 
-      function updateUI(totalGlobal, remaining) {
+    function updateUI(totalGlobal, remaining) {
       const myCount = myWords.length;
       const pct = totalGlobal > 0 ? ((myCount / totalGlobal) * 100).toFixed(2) : 0;
       document.getElementById('myCount').textContent = myCount.toLocaleString();
+      document.getElementById('wordLabel').textContent = myCount === 1 ? 'word' : 'words';
       document.getElementById('myPercent').textContent = pct + '%';
       document.getElementById('remaining').textContent = remaining.toLocaleString();
     }
-
 
     async function loadStats() {
       const res = await fetch('/api/word');
@@ -110,6 +112,14 @@ You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">w
       const word = input.value.trim().toLowerCase();
       if (!word) return;
 
+      const now = Date.now();
+      if (now - lastSubmit < 800) {
+        msgEl.style.color = '#fbbf24';
+        msgEl.textContent = "Woah, you're entering words really quickly. Please slow down.";
+        return;
+      }
+      lastSubmit = now;
+
       msgEl.style.color = '#94a3b8';
       msgEl.textContent = 'Checking...';
 
@@ -118,6 +128,13 @@ You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">w
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ word })
       });
+
+      if (!res.ok) {
+        msgEl.style.color = '#fbbf24';
+        msgEl.textContent = "Whoa, we hit today's free limit! Come back at 7 PM EST!";
+        return;
+      }
+
       const data = await res.json();
 
       if (data.status === 'claimed') {
