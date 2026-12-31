@@ -72,9 +72,9 @@
   <div class="card">
     <h1>Vocabulary Game</h1>
     <div class="stats">
-      You entered <span id="myCount" class="highlight">0</span> words.<br>
+You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">words</span>.<br>
       That's <span id="myPercent" class="highlight">0%</span> of the words entered.<br>
-      There are still <span id="remaining" class="highlight">...</span> unentered words!!
+      There are still <span id="remaining" class="highlight">...</span> unentered words.
     </div>
 
     <form id="wordForm">
@@ -89,13 +89,14 @@
     let myWords = JSON.parse(localStorage.getItem('myClaimedWords') || '[]');
     const msgEl = document.getElementById('message');
 
-    function updateUI(totalGlobal, remaining) {
+      function updateUI(totalGlobal, remaining) {
       const myCount = myWords.length;
       const pct = totalGlobal > 0 ? ((myCount / totalGlobal) * 100).toFixed(2) : 0;
       document.getElementById('myCount').textContent = myCount.toLocaleString();
       document.getElementById('myPercent').textContent = pct + '%';
       document.getElementById('remaining').textContent = remaining.toLocaleString();
     }
+
 
     async function loadStats() {
       const res = await fetch('/api/word');
