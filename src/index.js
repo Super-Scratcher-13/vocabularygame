@@ -2,15 +2,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // TEMPORARY LOADER: Visit /api/seed?chunk=0 through /api/seed?chunk=17
+    // TEMPORARY LOADER: Visit /api/seed?chunk=0 through /api/seed?chunk=3
     if (url.pathname === "/api/seed") {
       const chunk = parseInt(url.searchParams.get("chunk") || "0", 10);
-      const chunkSize = 10000;
+      const chunkSize = 50000;
 
-      const res = await fetch(
-        "https://githubusercontent.com"
-      );
+      const host = ["raw", "githubusercontent", "com"].join(".");
+      const path = "/dolph/dictionary/master/enable1.txt";
+      const res = await fetch("https://" + host + path);
       const text = await res.text();
+
       const allWords = text
         .split(/\r?\n/)
         .map((w) => w.trim().toLowerCase())
