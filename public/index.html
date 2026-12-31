@@ -38,7 +38,7 @@
     }
     .side-box {
       background: #1e293b;
-      padding: 1.75rem 1.5rem;
+      padding: 1.75rem 1.25rem;
       border-radius: 16px;
       flex: 1 1 220px;
       max-width: 260px;
@@ -55,6 +55,10 @@
       text-align: center;
       padding-bottom: 0.75rem;
       border-bottom: 1px solid #334155;
+    }
+    h2 span {
+      color: #38bdf8;
+      font-weight: 800;
     }
     .stats {
       font-size: 1.25rem;
@@ -98,11 +102,27 @@
     }
     .word-list {
       list-style: none;
-      padding: 0;
+      padding: 0 6px 0 0;
       margin: 0;
       overflow-y: auto;
       text-align: left;
       flex: 1;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 #0f172a;
+    }
+    .word-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .word-list::-webkit-scrollbar-track {
+      background: #0f172a;
+      border-radius: 999px;
+    }
+    .word-list::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 999px;
+    }
+    .word-list::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
     }
     .word-list li {
       padding: 8px 10px;
@@ -126,6 +146,7 @@
       <div class="stats">
         You entered <span id="myCount" class="highlight">0</span> <span id="wordLabel">words</span>.<br>
         That's <span id="myPercent" class="highlight">0%</span> of the words entered.<br>
+        <span id="totalClaimed" class="highlight">...</span> <span id="totalLabel">words have</span> been entered.<br>
         There are still <span id="remaining" class="highlight">...</span> unentered words.
       </div>
 
@@ -138,7 +159,7 @@
     </div>
 
     <div class="side-box">
-      <h2>Your Words</h2>
+      <h2>Your Words (<span id="sideCount">0</span>)</h2>
       <ul id="wordList" class="word-list">
         <li class="empty-note">None yet!</li>
       </ul>
@@ -152,6 +173,7 @@
 
     function renderMyWords() {
       const list = document.getElementById('wordList');
+      document.getElementById('sideCount').textContent = myWords.length.toLocaleString();
       if (myWords.length === 0) {
         list.innerHTML = '<li class="empty-note">None yet!</li>';
         return;
@@ -168,6 +190,8 @@
       document.getElementById('myCount').textContent = myCount.toLocaleString();
       document.getElementById('wordLabel').textContent = myCount === 1 ? 'word' : 'words';
       document.getElementById('myPercent').textContent = pct + '%';
+      document.getElementById('totalClaimed').textContent = totalGlobal.toLocaleString();
+      document.getElementById('totalLabel').textContent = totalGlobal === 1 ? 'word has' : 'words have';
       document.getElementById('remaining').textContent = remaining.toLocaleString();
       renderMyWords();
     }
