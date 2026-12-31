@@ -2,9 +2,43 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // TEMPORARY LOADER: Visit /api/seed?chunk=0 through /api/seed?chunk=17
+    if (url.pathname === "/api/seed") {
+      const chunk = parseInt(url.searchParams.get("chunk") || "0", 10);
+      const chunkSize = 10000;
+
+      const res = await fetch(
+        "https://githubusercontent.com"
+      );
+      const text = await res.text();
+      const allWords = text
+        .split(/\r?\n/)
+        .map((w) => w.trim().toLowerCase())
+        .filter((w) => /^[a-z]+$/.test(w));
+
+      const slice = allWords.slice(chunk * chunkSize, (chunk + 1) * chunkSize);
+      if (slice.length === 0) {
+        return new Response("All chunks finished! Total words: " + allWords.length);
+      }
+
+      // Insert 100 words per SQL statement in batches
+      const statements = [];
+      for (let i = 0; i < slice.length; i += 100) {
+        const group = slice.slice(i, i + 100);
+        const values = group.map((w) => `('${w}')`).join(",");
+        statements.push(
+          env.DB.prepare(`INSERT OR IGNORE INTO words (word) VALUES ${values}`)
+        );
+      }
+
+      await env.DB.batch(statements);
+      return new Response(
+        `Loaded chunk ${chunk} (${slice.length} words). Total dictionary size: ${allWords.length} words. Next: ?chunk=${chunk + 1}`
+      );
+    }
+
     // Handle API requests to /api/word
     if (url.pathname === "/api/word") {
-      // Helper to get current claimed and remaining counts
       const getCounts = async () => {
         const stats = await env.DB.prepare(
           "SELECT SUM(claimed) AS claimedCount, SUM(CASE WHEN claimed = 0 THEN 1 ELSE 0 END) AS remainingCount FROM words"
@@ -15,13 +49,11 @@ export default {
         };
       };
 
-      // GET /api/word: Return current word counts
       if (request.method === "GET") {
         const counts = await getCounts();
         return Response.json(counts);
       }
 
-      // POST /api/word: Check and claim a submitted word
       if (request.method === "POST") {
         let body;
         try {
@@ -37,7 +69,6 @@ export default {
           return Response.json({ status: "invalid", ...counts });
         }
 
-        // Look up the word in D1
         const existing = await env.DB.prepare(
           "SELECT claimed FROM words WHERE word = ?"
         )
@@ -64,7 +95,6 @@ export default {
       return new Response("Method not allowed", { status: 405 });
     }
 
-    // For all other routes, serve your static frontend from ./public
     return env.ASSETS.fetch(request);
   },
 };
