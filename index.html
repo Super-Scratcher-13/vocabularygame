@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vocabulary Game</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      text-align: center;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      padding: 2.5rem;
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    h1 { margin-top: 0; font-size: 1.6rem; color: #94a3b8; }
+    .stats {
+      font-size: 1.25rem;
+      line-height: 1.8;
+      margin-bottom: 2rem;
+    }
+    .highlight {
+      color: #38bdf8;
+      font-weight: 800;
+      font-size: 1.5rem;
+    }
+    input {
+      width: 80%;
+      padding: 14px;
+      font-size: 1.2rem;
+      border-radius: 8px;
+      border: 2px solid #334155;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+      outline: none;
+    }
+    input:focus { border-color: #38bdf8; }
+    button {
+      margin-top: 12px;
+      padding: 12px 28px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover { background: #7dd3fc; }
+    #message {
+      margin-top: 1.2rem;
+      font-size: 1.1rem;
+      min-height: 1.5em;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Vocabulary Game</h1>
+    <div class="stats">
+      You entered <span id="myCount" class="highlight">0</span> words.<br>
+      That's <span id="myPercent" class="highlight">0%</span> of the words entered.<br>
+      There are still <span id="remaining" class="highlight">...</span> unentered words!!
+    </div>
+
+    <form id="wordForm">
+      <input type="text" id="wordInput" placeholder="Type any English word..." autocomplete="off" required>
+      <br>
+      <button type="submit">Submit Word</button>
+    </form>
+    <div id="message"></div>
+  </div>
+
+  <script>
+    let myWords = JSON.parse(localStorage.getItem('myClaimedWords') || '[]');
+    const msgEl = document.getElementById('message');
+
+    function updateUI(totalGlobal, remaining) {
+      const myCount = myWords.length;
+      const pct = totalGlobal > 0 ? ((myCount / totalGlobal) * 100).toFixed(2) : 0;
+      document.getElementById('myCount').textContent = myCount.toLocaleString();
+      document.getElementById('myPercent').textContent = pct + '%';
+      document.getElementById('remaining').textContent = remaining.toLocaleString();
+    }
+
+    async function loadStats() {
+      const res = await fetch('/api/word');
+      const data = await res.json();
+      updateUI(data.claimedCount, data.remainingCount);
+    }
+
+    document.getElementById('wordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('wordInput');
+      const word = input.value.trim().toLowerCase();
+      if (!word) return;
+
+      msgEl.style.color = '#94a3b8';
+      msgEl.textContent = 'Checking...';
+
+      const res = await fetch('/api/word', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ word })
+      });
+      const data = await res.json();
+
+      if (data.status === 'claimed') {
+        msgEl.style.color = '#4ade80';
+        msgEl.textContent = `Nice! "${word}" is yours!`;
+        if (!myWords.includes(word)) {
+          myWords.push(word);
+          localStorage.setItem('myClaimedWords', JSON.stringify(myWords));
+        }
+      } else if (data.status === 'already_said') {
+        msgEl.style.color = '#fbbf24';
+        msgEl.textContent = 'nope, already said :)';
+      } else {
+        msgEl.style.color = '#f87171';
+        msgEl.textContent = 'Not in the dictionary! Try another.';
+      }
+
+      input.value = '';
+      updateUI(data.claimedCount, data.remainingCount);
+    });
+
+    loadStats();
+  </script>
+</body>
+</html>
